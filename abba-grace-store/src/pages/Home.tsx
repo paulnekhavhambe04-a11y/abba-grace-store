@@ -27,7 +27,7 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 mt-12 grid sm:grid-cols-3 gap-4 text-sm text-royal-700">
-        {[[Download, 'Instant PDF download'], [ShieldCheck, 'Secure checkout via PayFast'], [BookOpen, 'No account needed']].map(([I, t], i) => {
+        {[[Download, 'Instant PDF download'], [ShieldCheck, 'Secure checkout via Paystack'], [BookOpen, 'No account needed']].map(([I, t], i) => {
           const Icon = I as typeof BookOpen
           return <div key={i} className="flex items-center gap-3 bg-white rounded-xl p-4 border border-royal-100"><Icon className="text-gold-500" />{t as string}</div>
         })}
