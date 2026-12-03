@@ -4,7 +4,7 @@ import { CheckCircle2, Download, Loader2, XCircle } from 'lucide-react'
 
 interface Status { status: 'pending' | 'paid' | 'failed' | 'cancelled'; title: string; downloadsLeft: number }
 
-// The buyer lands here after PayFast. Payment is confirmed by PayFast's server notification (the ITN),
+// The buyer lands here after Paystack. Payment is confirmed by Paystack's server notification (the webhook),
 // which can arrive a few seconds after the redirect, so we poll until the order flips to "paid".
 export default function Order() {
   const { token = '' } = useParams()
@@ -59,9 +59,9 @@ export default function Order() {
 
   return wrap(<>
     <Loader2 size={40} className={`mx-auto text-royal-500 ${gaveUp ? '' : 'animate-spin'}`} aria-hidden="true" />
-    <h1 className="font-display text-3xl text-royal-800 mt-4">{gaveUp ? 'Still waiting for PayFast' : 'Confirming your payment…'}</h1>
+    <h1 className="font-display text-3xl text-royal-800 mt-4">{gaveUp ? 'Still waiting for Paystack' : 'Confirming your payment…'}</h1>
     <p className="mt-2 text-royal-700">{gaveUp
-      ? 'PayFast has not confirmed the payment yet. If you paid, keep this page bookmarked and refresh it in a few minutes.'
+      ? 'Paystack has not confirmed the payment yet. If you paid, keep this page bookmarked and refresh it in a few minutes.'
       : 'This usually takes a few seconds. Please keep this page open.'}</p>
     {gaveUp && <button onClick={() => window.location.reload()} className="mt-6 rounded-full bg-royal-700 hover:bg-royal-600 text-white px-6 py-2.5">Check again</button>}
   </>)
