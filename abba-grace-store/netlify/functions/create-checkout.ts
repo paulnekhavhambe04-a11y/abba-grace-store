@@ -1,99 +1,54 @@
 import type { Handler } from '@netlify/functions'
 import { randomBytes } from 'node:crypto'
 import { admin } from '../lib/supabaseAdmin'
+import { initializeTransaction } from '../lib/paystack'
 import { json, siteUrl } from '../lib/http'
-import { pfConfig, buildCheckoutFields } from '../lib/payfast'
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_CENTS = 100 // R1.00
 
 export const handler: Handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return json(405, { error: 'Method not allowed' })
-  }
+  if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' })
+  let body: Record<string, unknown>
+  try { body = JSON.parse(event.body ?? '{}') } catch { return json(400, { error: 'Invalid request.' }) }
 
-  let body: { slug?: string; email?: string; firstName?: string }
-
-  try {
-    body = JSON.parse(event.body ?? '{}')
-  } catch {
-    return json(400, { error: 'Invalid request.' })
-  }
-
-  const slug = String(body.slug ?? '').trim()
+  const slug = String(body.slug ?? '').slice(0, 200)
   const email = String(body.email ?? '').trim().toLowerCase()
   const firstName = String(body.firstName ?? '').trim().slice(0, 100)
-
-  if (!slug || !EMAIL.test(email)) {
-    return json(400, { error: 'Please enter a valid email address.' })
+  if (!slug) return json(400, { error: 'Missing book.' })
+  if (email.length > 254 || !EMAIL_RE.test(email)) return json(400, { error: 'Please enter a valid email address.' })
+  if (!process.env.PAYSTACK_SECRET_KEY) {
+    console.error('PAYSTACK_SECRET_KEY is not set')
+    return json(500, { error: 'Payments are not set up yet. Please try again later.' })
   }
 
   try {
     const db = admin()
+    // Price ALWAYS comes from the database, never from the browser.
+    const { data: book, error } = await db.from('books')
+      .select('id,slug,title,file_path,price_cents,sale_price_cents')
+      .eq('slug', slug).eq('is_published', true).maybeSingle()
+    if (error) throw error
+    if (!book) return json(404, { error: 'Book not found.' })
+    if (!book.file_path) return json(409, { error: 'This book is not ready for sale yet.' })
+    const amountCents: number = book.sale_price_cents ?? book.price_cents
+    if (amountCents < MIN_CENTS) return json(409, { error: 'This book cannot be bought online at this price.' })
 
-    const { data: book, error: bookError } = await db
-      .from('books')
-      .select('id,title,price_cents,sale_price_cents,file_path,availability')
-      .eq('slug', slug)
-      .eq('is_published', true)
-      .maybeSingle()
-
-    if (bookError) throw bookError
-
-    if (!book || !book.file_path || book.availability !== 'available') {
-      return json(404, { error: 'This book is not available.' })
-    }
-
-    const amountCents = book.sale_price_cents ?? book.price_cents
-
-    if (amountCents < 500) {
-      return json(400, { error: 'The book price is below the PayFast minimum.' })
-    }
-
-    const downloadToken = randomBytes(24).toString('hex')
-
-    const { data: order, error: orderError } = await db
-      .from('orders')
-      .insert({
-        book_id: book.id,
-        email,
-        first_name: firstName || null,
-        amount_cents: amountCents,
-        download_token: downloadToken
-      })
-      .select('id')
-      .single()
-
-    if (orderError || !order) {
-      console.error('Order creation failed:', orderError)
-      return json(500, { error: 'Could not create your order.' })
-    }
+    const token = randomBytes(24).toString('hex')
+    const { data: order, error: insErr } = await db.from('orders').insert({
+      book_id: book.id, email, first_name: firstName || null, amount_cents: amountCents, download_token: token
+    }).select('id').single()
+    if (insErr) throw insErr
 
     const site = siteUrl(event.headers)
-    const config = pfConfig()
-
-    if (!config.merchantId || !config.merchantKey) {
-      throw new Error('PayFast merchant credentials are missing.')
-    }
-
-    const fields = buildCheckoutFields(config, {
-      returnUrl: `${site}/order/${downloadToken}`,
-      cancelUrl: `${site}/order/${downloadToken}?cancelled=1`,
-      notifyUrl: `${site}/.netlify/functions/payfast-itn`,
-      firstName,
-      email,
-      orderId: order.id,
-      amountCents,
-      itemName: book.title
+    // The order id is our Paystack reference, so the webhook can find the order.
+    const tx = await initializeTransaction({
+      email, amountCents, reference: order.id, callbackUrl: `${site}/order/${token}`,
+      metadata: { order_id: order.id, book: book.title, first_name: firstName }
     })
-
-    return json(200, {
-      action: config.processUrl,
-      fields: Object.fromEntries(fields)
-    })
-  } catch (error) {
-    console.error('Checkout failed:', error)
-    return json(500, {
-      error: 'Could not start payment. Please try again.'
-    })
+    return json(200, { url: tx.authorization_url })
+  } catch (e) {
+    console.error('create-checkout failed', e)
+    return json(500, { error: 'Something went wrong starting your payment. Please try again.' })
   }
 }
