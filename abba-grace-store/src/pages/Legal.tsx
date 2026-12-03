@@ -24,9 +24,9 @@ export function Terms() {
       <p>We sell digital books in PDF format. No physical goods are sold or shipped. All prices are shown in South African Rand (ZAR).</p>
       <h2>2. Orders and payment</h2>
       <ul>
-        <li>Payments are processed securely by PayFast. We never see or store your card details.</li>
-        <li>An order is complete once PayFast confirms your payment to us.</li>
-        <li>You must give a valid email address so PayFast can send your payment receipt.</li>
+        <li>Payments are processed securely by Paystack. We never see or store your card details.</li>
+        <li>An order is complete once Paystack confirms your payment to us.</li>
+        <li>You must give a valid email address so Paystack can send your payment receipt.</li>
       </ul>
       <h2>3. Delivery</h2>
       <p>After payment is confirmed, your order page shows a Download PDF button. The download link is personal to your order. Please keep the order page address safe. Each order allows up to 5 downloads.</p>
@@ -55,7 +55,7 @@ export function Privacy() {
         <li>Your email address and, if you give it, your first name, when you check out.</li>
         <li>Order details: which book you bought, the amount, the date, and the payment status.</li>
       </ul>
-      <p>We do not collect or store your card or bank details. These are entered on PayFast's secure payment page.</p>
+      <p>We do not collect or store your card or bank details. These are entered on Paystack's secure payment page.</p>
       <h2>2. Why we collect it</h2>
       <ul>
         <li>To process your order and deliver your book.</li>
@@ -63,7 +63,7 @@ export function Privacy() {
         <li>To keep records of sales, as required for accounting.</li>
       </ul>
       <h2>3. Who we share it with</h2>
-      <p>We share only what is needed with our service providers: PayFast (payments), Supabase (secure database and file storage) and Netlify (website hosting). We do not sell your information or use it for marketing without your consent.</p>
+      <p>We share only what is needed with our service providers: Paystack (payments), Supabase (secure database and file storage) and Netlify (website hosting). We do not sell your information or use it for marketing without your consent.</p>
       <h2>4. How long we keep it</h2>
       <p>We keep order records for as long as needed for the purposes above and to meet legal and tax requirements, then delete or anonymise them.</p>
       <h2>5. Security</h2>
@@ -85,7 +85,7 @@ export function Refunds() {
       <h2>1. Digital products</h2>
       <p>Our books are digital PDF files made available for download immediately after payment. Because a downloaded file cannot be returned, all sales are final once the download link has been issued, except as set out below.</p>
       <h2>2. Cancellation</h2>
-      <p>You can cancel at any time before paying by closing the PayFast payment page or choosing cancel. You will not be charged. Once payment is confirmed, the order cannot be cancelled.</p>
+      <p>You can cancel at any time before paying by closing the Paystack payment page or choosing cancel. You will not be charged. Once payment is confirmed, the order cannot be cancelled.</p>
       <h2>3. When we will refund you</h2>
       <ul>
         <li>You were charged but could not download the book and we cannot fix the problem.</li>
@@ -93,7 +93,7 @@ export function Refunds() {
         <li>You were charged more than once for the same order.</li>
       </ul>
       <h2>4. How to ask for a refund</h2>
-      <p>Email or phone us within 7 days of your purchase with the email address you used and the name of the book. We will reply within 3 business days. Approved refunds are paid back to the original payment method through PayFast, and your bank may take several days to show it.</p>
+      <p>Email or phone us within 7 days of your purchase with the email address you used and the name of the book. We will reply within 3 business days. Approved refunds are paid back to the original payment method through Paystack, and your bank may take several days to show it.</p>
       <h2>5. Your legal rights</h2>
       <p>Nothing in this policy limits any rights you have under South African consumer law.</p>
       <h2>6. Contact</h2>
