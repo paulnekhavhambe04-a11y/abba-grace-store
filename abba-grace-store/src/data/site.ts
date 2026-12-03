@@ -3,7 +3,7 @@ export const SITE = {
   churchName: 'Abba Grace International Church',
   storeName: 'Abba Grace E-book Store',
   founder: 'Prophet Titus Sumbane',
-  email: 'palesadumaka@gmail.com',
+  email: 'titussumbane870101@gmail.com',
   phone: '+27 63 667 5127',
   phoneLink: '+27636675127',
   addressLines: ['Mega Mart, Olifantsfontein Road', 'Tembisa Extension 6'],
