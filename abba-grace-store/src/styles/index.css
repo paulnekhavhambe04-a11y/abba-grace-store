@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Original purple. Replaced by the newest cover's colour (src/lib/theme.ts). */
+:root { --royal-50: 246 242 251; --royal-100: 235 226 246; --royal-200: 212 194 236; --royal-300: 180 150 220; --royal-400: 143 101 198; --royal-500: 111 63 174; --royal-600: 90 45 146; --royal-700: 71 34 122; --royal-800: 52 26 90; --royal-900: 34 16 61; }
+
 body { @apply bg-ivory text-royal-900 font-sans antialiased; }
 
 @keyframes ag-glow { 0%,100% { filter: drop-shadow(0 0 6px rgba(226,185,79,.35)); transform: scale(1); }
