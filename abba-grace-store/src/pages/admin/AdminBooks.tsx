@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2, Upload, LogOut, Trash2, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { refreshTheme } from '../../lib/theme'
 
 interface Row { id: string; slug: string; title: string; author: string; category: string; short_description: string; description: string
   cover_path: string | null; file_path: string | null; price_cents: number; sale_price_cents: number | null; is_published: boolean; is_featured: boolean; availability: 'available' | 'unavailable' | 'coming_soon' }
@@ -73,6 +74,7 @@ export default function AdminBooks() {
       if (error) throw error
       setMsg({ ok: true, text: editing ? 'Book updated.' : 'Book added and live on the store.' })
       startEdit(null); await load()
+      if (cover) void refreshTheme()
     } catch {
       setMsg({ ok: false, text: 'Something went wrong while saving. Check your connection and try again.' })
     } finally { setBusy(false) }
@@ -84,7 +86,7 @@ export default function AdminBooks() {
     if (r.cover_path) await supabase.storage.from('covers').remove([r.cover_path])
     if (r.file_path) await supabase.storage.from('book-files').remove([r.file_path])
     const { error } = await supabase.from('books').delete().eq('id', r.id)
-    setBusy(false); setMsg(error ? { ok: false, text: 'Could not delete the book.' } : { ok: true, text: 'Book deleted.' }); load()
+    setBusy(false); setMsg(error ? { ok: false, text: 'Could not delete the book.' } : { ok: true, text: 'Book deleted.' }); load(); void refreshTheme()
   }
 
   const input = 'mt-1 w-full rounded-lg border border-royal-200 px-3 py-2 bg-white'
