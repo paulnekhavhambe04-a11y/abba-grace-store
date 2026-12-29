@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Countdown from './Countdown'
 import { Book, currentPrice, formatZAR } from '../data/books'
 
 const STATUS = {
@@ -28,6 +29,7 @@ export default function BookCard({ book }: { book: Book }) {
         </p>
         <span className={`text-xs px-2 py-1 rounded-full ${STATUS[book.availability][1]}`}>{STATUS[book.availability][0]}</span>
       </div>
+      {book.availability === 'coming_soon' && book.releaseAt && <Countdown to={book.releaseAt} />}
       <Link to={`/store/${book.slug}`} className="mt-4 text-center rounded-full bg-royal-700 hover:bg-royal-600 text-white py-2.5 text-sm font-medium transition-colors">View Book</Link>
     </article>
   )
