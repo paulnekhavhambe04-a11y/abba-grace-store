@@ -51,6 +51,8 @@ export default function AdminBooks() {
     if (sample && (sample.type !== 'application/pdf' || sample.size > 10 * 1024 * 1024)) return setMsg({ ok: false, text: 'Sample must be a PDF under 10 MB.' })
     if (!editing && !pdf && f.availability === 'available') return setMsg({ ok: false, text: 'Please choose the book PDF.' })
 
+    if (f.availability === 'coming_soon' && f.release && !pdf && !editing?.file_path) return setMsg({ ok: false, text: 'Please choose the book PDF. It goes on sale when the countdown ends.' })
+
     setBusy(true)
     try {
       let cover_path = editing?.cover_path ?? null, file_path = editing?.file_path ?? null
@@ -122,7 +124,7 @@ export default function AdminBooks() {
             <ul className="mt-4 space-y-3">{rows.map(r => (
               <li key={r.id} className="bg-white rounded-xl p-4 border border-royal-100 flex items-center justify-between gap-3">
                 <div><p className="font-medium text-royal-800">{r.title}</p>
-                  <p className="text-xs text-royal-500">R{(r.price_cents / 100).toFixed(2)} · {r.availability === 'available' ? 'Available' : r.availability === 'coming_soon' ? 'Coming soon' : 'Not available'} · {r.is_published ? 'Visible' : 'Hidden'} · {r.file_path ? 'PDF uploaded' : 'No PDF'}</p></div>
+                  <p className="text-xs text-royal-500">R{(r.price_cents / 100).toFixed(2)} · {r.availability === 'available' || (r.availability === 'coming_soon' && r.release_at && Date.parse(r.release_at) <= Date.now()) ? 'Available' : r.availability === 'coming_soon' ? 'Coming soon' : 'Not available'} · {r.is_published ? 'Visible' : 'Hidden'} · {r.file_path ? 'PDF uploaded' : 'No PDF'}</p></div>
                 <div className="flex gap-2 text-sm"><button onClick={() => startEdit(r)} className="px-3 py-1 rounded-full border border-royal-300 hover:bg-royal-50">Edit</button>
                   <button onClick={() => remove(r)} aria-label={`Delete ${r.title}`} className="p-2 text-red-700 hover:bg-red-50 rounded-full"><Trash2 size={16} /></button></div>
               </li>))}</ul>}
