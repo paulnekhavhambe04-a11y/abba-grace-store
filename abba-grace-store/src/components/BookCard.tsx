@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Countdown from './Countdown'
 import { Book, currentPrice, formatZAR } from '../data/books'
@@ -15,6 +16,8 @@ export const BookCardSkeleton = () => (
 )
 
 export default function BookCard({ book }: { book: Book }) {
+  const [released, setReleased] = useState(false)
+  const availability = released ? 'available' : book.availability
   return (
     <article className="group rounded-2xl bg-white p-4 shadow-sm hover:shadow-xl hover:-translate-y-1 transition border border-royal-100 flex flex-col">
       <Link to={`/store/${book.slug}`} className="block overflow-hidden rounded-xl">
@@ -27,9 +30,9 @@ export default function BookCard({ book }: { book: Book }) {
         <p className="font-semibold text-gold-600 text-lg">
           {book.salePriceCents && <s className="text-royal-300 text-sm mr-2">{formatZAR(book.priceCents)}</s>}{formatZAR(currentPrice(book))}
         </p>
-        <span className={`text-xs px-2 py-1 rounded-full ${STATUS[book.availability][1]}`}>{STATUS[book.availability][0]}</span>
+        <span className={`text-xs px-2 py-1 rounded-full ${STATUS[availability][1]}`}>{STATUS[availability][0]}</span>
       </div>
-      {book.availability === 'coming_soon' && book.releaseAt && <Countdown to={book.releaseAt} />}
+      {availability === 'coming_soon' && book.releaseAt && <Countdown to={book.releaseAt} onDone={() => setReleased(true)} />}
       <Link to={`/store/${book.slug}`} className="mt-4 text-center rounded-full bg-royal-700 hover:bg-royal-600 text-white py-2.5 text-sm font-medium transition-colors">View Book</Link>
     </article>
   )
