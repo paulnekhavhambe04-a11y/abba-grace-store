@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, FileText, ShoppingCart } from 'lucide-react'
+import Countdown from '../components/Countdown'
 import { Book, getBook, currentPrice, formatZAR } from '../data/books'
 
 export default function BookPage() {
@@ -28,6 +29,8 @@ export default function BookPage() {
           <p className="mt-6 text-3xl font-semibold text-gold-600">
             {book.salePriceCents && <s className="text-royal-300 text-lg mr-2">{formatZAR(book.priceCents)}</s>}{formatZAR(currentPrice(book))}
           </p>
+          {book.availability === 'coming_soon' && book.releaseAt && <Countdown to={book.releaseAt} />}
+          {book.sampleUrl && <p className="mt-4"><a href={book.sampleUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-royal-300 text-royal-700 px-6 py-2 hover:bg-royal-50"><FileText size={16} /> Read free sample</a></p>}
           {checkoutReady
             ? <Link to={`/checkout/${book.slug}`} className="inline-flex items-center gap-2 mt-4 rounded-full bg-gold-500 hover:bg-gold-400 text-royal-900 font-semibold px-8 py-3"><ShoppingCart size={18} /> Buy Now</Link>
             : <><button disabled className="inline-flex items-center gap-2 mt-4 rounded-full bg-royal-200 text-royal-500 font-semibold px-8 py-3 cursor-not-allowed"><ShoppingCart size={18} /> Buy Now</button>
