@@ -5,13 +5,16 @@ import { supabase } from '../../lib/supabase'
 import { refreshTheme } from '../../lib/theme'
 
 interface Row { id: string; slug: string; title: string; author: string; category: string; short_description: string; description: string
-  cover_path: string | null; file_path: string | null; price_cents: number; sale_price_cents: number | null; is_published: boolean; is_featured: boolean; availability: 'available' | 'unavailable' | 'coming_soon' }
+  cover_path: string | null; file_path: string | null; price_cents: number; sale_price_cents: number | null; is_published: boolean; is_featured: boolean; availability: 'available' | 'unavailable' | 'coming_soon'; release_at: string | null; sample_path: string | null }
+
+// The date picker needs local time without a time zone.
+const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 
 const MAX_COVER = 5 * 1024 * 1024, MAX_PDF = 100 * 1024 * 1024
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 const rand = () => crypto.randomUUID().slice(0, 8)
 
-const empty = { title: '', author: '', category: 'Devotionals', short_description: '', description: '', price: '', sale: '', published: true, featured: true, availability: 'available' as 'available' | 'unavailable' | 'coming_soon' }
+const empty = { title: '', author: '', category: 'Devotionals', short_description: '', description: '', price: '', sale: '', published: true, featured: true, release: '', removeSample: false, availability: 'available' as 'available' | 'unavailable' | 'coming_soon' }
 
 export default function AdminBooks() {
   const nav = useNavigate()
@@ -20,6 +23,7 @@ export default function AdminBooks() {
   const [f, setF] = useState(empty)
   const [cover, setCover] = useState<File | null>(null)
   const [pdf, setPdf] = useState<File | null>(null)
+  const [sample, setSample] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -30,9 +34,9 @@ export default function AdminBooks() {
   useEffect(() => { load() }, [])
 
   const startEdit = (r: Row | null) => {
-    setEditing(r); setCover(null); setPdf(null); setMsg(null)
+    setEditing(r); setCover(null); setPdf(null); setSample(null); setMsg(null)
     setF(r ? { title: r.title, author: r.author, category: r.category, short_description: r.short_description, description: r.description,
-      price: (r.price_cents / 100).toFixed(2), sale: r.sale_price_cents != null ? (r.sale_price_cents / 100).toFixed(2) : '', published: r.is_published, featured: r.is_featured, availability: r.availability } : empty)
+      price: (r.price_cents / 100).toFixed(2), sale: r.sale_price_cents != null ? (r.sale_price_cents / 100).toFixed(2) : '', published: r.is_published, featured: r.is_featured, availability: r.availability, release: r.release_at ? toLocal(r.release_at) : '', removeSample: false } : empty)
   }
 
   const submit = async (e: FormEvent) => {
@@ -44,6 +48,7 @@ export default function AdminBooks() {
     if (sale !== null && (!Number.isFinite(sale) || sale < 0 || sale >= price)) return setMsg({ ok: false, text: 'Sale price must be lower than the normal price.' })
     if (cover && (!['image/jpeg', 'image/png', 'image/webp'].includes(cover.type) || cover.size > MAX_COVER)) return setMsg({ ok: false, text: 'Cover must be a JPG, PNG or WebP under 5 MB.' })
     if (pdf && (pdf.type !== 'application/pdf' || pdf.size > MAX_PDF)) return setMsg({ ok: false, text: 'Book file must be a PDF under 100 MB.' })
+    if (sample && (sample.type !== 'application/pdf' || sample.size > 10 * 1024 * 1024)) return setMsg({ ok: false, text: 'Sample must be a PDF under 10 MB.' })
     if (!editing && !pdf && f.availability === 'available') return setMsg({ ok: false, text: 'Please choose the book PDF.' })
 
     setBusy(true)
@@ -64,7 +69,16 @@ export default function AdminBooks() {
         if (file_path) await supabase.storage.from('book-files').remove([file_path])
         file_path = p
       }
-      const payload = { title: f.title.trim(), author: f.author.trim(), category: f.category.trim() || 'Devotionals',
+      let sample_path = editing?.sample_path ?? null
+      const oldSample = sample_path
+      if (sample) {
+        const p = `${rand()}.pdf`
+        const { error } = await supabase.storage.from('samples').upload(p, sample, { contentType: 'application/pdf' })
+        if (error) throw error
+        sample_path = p
+      } else if (f.removeSample) sample_path = null
+      const release_at = f.release ? new Date(f.release).toISOString() : null
+      const payload = { release_at, sample_path, title: f.title.trim(), author: f.author.trim(), category: f.category.trim() || 'Devotionals',
         short_description: f.short_description.trim(), description: f.description.trim(), price_cents: price, sale_price_cents: sale,
         is_published: f.published, is_featured: f.featured, availability: f.availability, cover_path, file_path, updated_at: new Date().toISOString() }
       if (f.featured) await supabase.from('books').update({ is_featured: false }).neq('id', editing?.id ?? '00000000-0000-0000-0000-000000000000')
@@ -72,6 +86,7 @@ export default function AdminBooks() {
         ? await supabase.from('books').update(payload).eq('id', editing.id)
         : await supabase.from('books').insert({ ...payload, slug: `${slugify(f.title)}-${rand().slice(0, 4)}` })
       if (error) throw error
+      if (oldSample && oldSample !== sample_path) await supabase.storage.from('samples').remove([oldSample])
       setMsg({ ok: true, text: editing ? 'Book updated.' : 'Book added and live on the store.' })
       startEdit(null); await load()
       if (cover) void refreshTheme()
@@ -85,6 +100,7 @@ export default function AdminBooks() {
     setBusy(true)
     if (r.cover_path) await supabase.storage.from('covers').remove([r.cover_path])
     if (r.file_path) await supabase.storage.from('book-files').remove([r.file_path])
+    if (r.sample_path) await supabase.storage.from('samples').remove([r.sample_path])
     const { error } = await supabase.from('books').delete().eq('id', r.id)
     setBusy(false); setMsg(error ? { ok: false, text: 'Could not delete the book.' } : { ok: true, text: 'Book deleted.' }); load(); void refreshTheme()
   }
@@ -128,10 +144,15 @@ export default function AdminBooks() {
               <option value="coming_soon">Coming soon (cannot be bought yet)</option>
               <option value="unavailable">Not available (cannot be bought)</option>
             </select></label>
+          {f.availability === 'coming_soon' && <label className="block mt-3 text-sm">Release date and time (for the countdown)
+            <input type="datetime-local" className={input} value={f.release} onChange={e => setF({ ...f, release: e.target.value })} /></label>}
           <label className="block mt-4 text-sm">Cover image {editing && '(leave empty to keep current)'}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setCover(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" /></label>
           <label className="block mt-3 text-sm">Book PDF {editing && '(leave empty to keep current)'}
             <input type="file" accept="application/pdf" onChange={e => setPdf(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" /></label>
+          <label className="block mt-3 text-sm">Free sample PDF (anyone can read it)
+            <input key={editing?.id ?? 'new'} type="file" accept="application/pdf" onChange={e => setSample(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" /></label>
+          {editing?.sample_path && <label className="flex items-center gap-2 mt-2 text-sm"><input type="checkbox" checked={f.removeSample} onChange={e => setF({ ...f, removeSample: e.target.checked })} /> Remove the current sample</label>}
           <label className="flex items-center gap-2 mt-4 text-sm"><input type="checkbox" checked={f.published} onChange={e => setF({ ...f, published: e.target.checked })} /> Published (visible in store)</label>
           <label className="flex items-center gap-2 mt-2 text-sm"><input type="checkbox" checked={f.featured} onChange={e => setF({ ...f, featured: e.target.checked })} /> Featured on homepage</label>
           {msg && <p role="status" className={`mt-4 text-sm flex items-start gap-2 ${msg.ok ? 'text-green-700' : 'text-red-700'}`}>{msg.ok && <CheckCircle2 size={16} />}{msg.text}</p>}
