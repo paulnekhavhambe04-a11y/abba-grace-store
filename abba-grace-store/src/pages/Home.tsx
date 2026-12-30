@@ -2,6 +2,7 @@ import { SITE } from '../data/site'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { BookOpen, ShieldCheck, Download } from 'lucide-react'
+import DailyVerse from '../components/DailyVerse'
 import { Book, getBooks } from '../data/books'
 import BookCard, { BookCardSkeleton } from '../components/BookCard'
 
@@ -32,6 +33,8 @@ export default function Home() {
           return <div key={i} className="flex items-center gap-3 bg-white rounded-xl p-4 border border-royal-100"><Icon className="text-gold-500" />{t as string}</div>
         })}
       </section>
+
+      <DailyVerse />
 
       <section className="mx-auto max-w-6xl px-4 mt-16" id="books">
         <h2 className="font-display text-3xl text-royal-800">Available Books</h2>
