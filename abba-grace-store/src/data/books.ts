@@ -17,7 +17,8 @@ const toBook = (r: any): Book => ({
   id: r.id, slug: r.slug, title: r.title, author: r.author, category: r.category,
   shortDescription: r.short_description, description: r.description, coverUrl: coverUrlFor(r.cover_path),
   priceCents: r.price_cents, salePriceCents: r.sale_price_cents ?? undefined, format: 'PDF',
-  availability: r.availability, featured: r.is_featured, releaseAt: r.release_at ?? undefined,
+  availability: r.availability === 'coming_soon' && r.release_at && Date.parse(r.release_at) <= Date.now() ? 'available' : r.availability,
+  featured: r.is_featured, releaseAt: r.release_at ?? undefined,
   sampleUrl: r.sample_path ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/samples/${r.sample_path}` : undefined
 })
 
