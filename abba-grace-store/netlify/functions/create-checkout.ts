@@ -26,10 +26,13 @@ export const handler: Handler = async (event) => {
     const db = admin()
     // Price ALWAYS comes from the database, never from the browser.
     const { data: book, error } = await db.from('books')
-      .select('id,slug,title,file_path,price_cents,sale_price_cents')
+      .select('id,slug,title,file_path,price_cents,sale_price_cents,availability,release_at')
       .eq('slug', slug).eq('is_published', true).maybeSingle()
     if (error) throw error
     if (!book) return json(404, { error: 'Book not found.' })
+    // A coming-soon book goes on sale once its release time passes (checked on the server's clock).
+    const released = book.availability === 'coming_soon' && book.release_at && Date.parse(book.release_at) <= Date.now()
+    if (book.availability !== 'available' && !released) return json(409, { error: 'This book is not on sale yet.' })
     if (!book.file_path) return json(409, { error: 'This book is not ready for sale yet.' })
     const amountCents: number = book.sale_price_cents ?? book.price_cents
     if (amountCents < MIN_CENTS) return json(409, { error: 'This book cannot be bought online at this price.' })
